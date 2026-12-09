@@ -4,6 +4,7 @@ from pathlib import Path
 import certifi
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import mysql.connector
 
@@ -66,9 +67,9 @@ class Employee(BaseModel):
     designation: str
 
 # Root health-check endpoint (useful for Render)
-@app.get("/", tags=["Health"])
-def home():
-    return {"status": "ok", "docs": "/docs"}
+@app.get("/", tags=["Frontend"])
+def serve_frontend():
+    return FileResponse(Path(__file__).parent / "index.html")
 
 # 1. GET ALL EMPLOYEES
 @app.get("/employees", tags=["Employees"])
