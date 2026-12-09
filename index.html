@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Management</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 850px; margin: 40px auto; padding: 0 16px; background: #f9fafb; color: #111827; }
+        h1 { margin-bottom: 8px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card { background: #ffffff; padding: 20px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 24px; }
+        form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+        input { padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        button { padding: 10px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-cancel { background: #6b7280; color: white; display: none; }
+        .btn-edit { background: #f59e0b; color: white; padding: 6px 10px; margin-right: 4px; }
+        .btn-delete { background: #dc2626; color: white; padding: 6px 10px; }
+        table { width: 100%; border-collapse: collapse; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f3f4f6; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <h1>Employee Management</h1>
+        <a href="/docs" target="_blank">Open API Docs</a>
+    </div>
+
+    <div class="card">
+        <h3 id="form-title">Add New Employee</h3>
+        <form id="employee-form">
+            <input type="hidden" id="emp-id">
+            <input type="text" id="name" placeholder="Name" required>
+            <input type="number" id="age" placeholder="Age" required>
+            <input type="number" step="0.01" id="salary" placeholder="Salary" required>
+            <input type="text" id="designation" placeholder="Designation" required>
+            <button type="submit" class="btn-primary" id="submit-btn">Add Employee</button>
+            <button type="button" class="btn-cancel" id="cancel-btn" onclick="resetForm()">Cancel</button>
+        </form>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Age</th>
+                <th>Salary</th>
+                <th>Designation</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="employee-table"></tbody>
+    </table>
+
+    <script>
+        async function loadEmployees() {
+            const res = await fetch("/employees");
+            const data = await res.json();
+            const tbody = document.getElementById("employee-table");
+            tbody.innerHTML = "";
+
+            data.forEach(emp => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${emp.id}</td>
+                        <td>${emp.name}</td>
+                        <td>${emp.age}</td>
+                        <td>${Number(emp.salary).toLocaleString()}</td>
+                        <td>${emp.designation}</td>
+                        <td>
+                            <button class="btn-edit" onclick='editEmployee(${JSON.stringify(emp)})'>Edit</button>
+                            <button class="btn-delete" onclick="deleteEmployee(${emp.id})">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById("employee-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const id = document.getElementById("emp-id").value;
+            const payload = {
+                name: document.getElementById("name").value,
+                age: parseInt(document.getElementById("age").value),
+                salary: parseFloat(document.getElementById("salary").value),
+                designation: document.getElementById("designation").value
+            };
+
+            const url = id ? `/employees/${id}` : "/employees";
+            const method = id ? "PUT" : "POST";
+
+            await fetch(url, {
+                method: method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            resetForm();
+            loadEmployees();
+        });
+
+        function editEmployee(emp) {
+            document.getElementById("emp-id").value = emp.id;
+            document.getElementById("name").value = emp.name;
+            document.getElementById("age").value = emp.age;
+            document.getElementById("salary").value = emp.salary;
+            document.getElementById("designation").value = emp.designation;
+            document.getElementById("form-title").innerText = `Edit Employee #${emp.id}`;
+            document.getElementById("submit-btn").innerText = "Update Employee";
+            document.getElementById("cancel-btn").style.display = "inline-block";
+        }
+
+        function resetForm() {
+            document.getElementById("employee-form").reset();
+            document.getElementById("emp-id").value = "";
+            document.getElementById("form-title").innerText = "Add New Employee";
+            document.getElementById("submit-btn").innerText = "Add Employee";
+            document.getElementById("cancel-btn").style.display = "none";
+        }
+
+        async function deleteEmployee(id) {
+            if (!confirm("Delete this employee?")) return;
+            await fetch(`/employees/${id}`, { method: "DELETE" });
+            loadEmployees();
+        }
+
+        loadEmployees();
+    </script>
+</body>
+</html>
