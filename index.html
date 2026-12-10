@@ -1,132 +1,994 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee Management</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 850px; margin: 40px auto; padding: 0 16px; background: #f9fafb; color: #111827; }
-        h1 { margin-bottom: 8px; }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .card { background: #ffffff; padding: 20px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 24px; }
-        form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-        input { padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
-        button { padding: 10px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        .btn-primary { background: #2563eb; color: white; }
-        .btn-cancel { background: #6b7280; color: white; display: none; }
-        .btn-edit { background: #f59e0b; color: white; padding: 6px 10px; margin-right: 4px; }
-        .btn-delete { background: #dc2626; color: white; padding: 6px 10px; }
-        table { width: 100%; border-collapse: collapse; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
-        th { background: #f3f4f6; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Management System</title>
+
+<style>
+:root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --danger: #dc2626;
+    --success: #059669;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+header {
+    background: white;
+    padding: 18px 5%;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.brand {
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.badge {
+    background: #ecfdf5;
+    color: var(--success);
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+main {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+button {
+    padding: 9px 15px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.primary {
+    background: var(--primary);
+    color: white;
+}
+
+.secondary {
+    background: #e2e8f0;
+    color: var(--text);
+}
+
+.danger {
+    background: #fee2e2;
+    color: var(--danger);
+}
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+input {
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    width: 100%;
+}
+
+.search {
+    max-width: 260px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    background: #f8fafc;
+}
+
+.actions {
+    display: flex;
+    gap: 6px;
+}
+
+.modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 15px;
+}
+
+.modal-backdrop.open {
+    display: flex;
+}
+
+.modal {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal input {
+    margin: 8px 0 15px;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.chat-fab {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--primary);
+    color: white;
+    border-radius: 30px;
+    padding: 15px 20px;
+}
+
+.chat-window {
+    display: none;
+    position: fixed;
+    bottom: 80px;
+    right: 20px;
+    width: 360px;
+    max-width: calc(100vw - 40px);
+    height: min(470px, 70vh);
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px #0002;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 50;
+}
+
+.chat-window.open {
+    display: flex;
+}
+
+.chat-header {
+    background: var(--primary);
+    color: white;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.chat-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    background: #f8fafc;
+}
+
+.msg {
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.msg-user {
+    background: #dbeafe;
+    margin-left: 30px;
+}
+
+.msg-bot {
+    background: white;
+    margin-right: 30px;
+}
+
+.chat-input-bar {
+    display: flex;
+    gap: 5px;
+    padding: 10px;
+}
+
+.chat-input-bar input {
+    flex: 1;
+    min-width: 0;
+}
+
+.chat-chips {
+    display: flex;
+    gap: 5px;
+    padding: 10px;
+    overflow-x: auto;
+}
+
+.chat-chips button {
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.toast {
+    display: none;
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    background: #0f172a;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    z-index: 200;
+}
+</style>
 </head>
+
 <body>
-    <div class="top-bar">
-        <h1>Employee Management</h1>
-        <a href="/docs" target="_blank">Open API Docs</a>
+
+<header>
+    <div class="brand">
+        Employee Manager
+        <span class="badge">TiDB Live</span>
     </div>
 
-    <div class="card">
-        <h3 id="form-title">Add New Employee</h3>
-        <form id="employee-form">
-            <input type="hidden" id="emp-id">
-            <input type="text" id="name" placeholder="Name" required>
-            <input type="number" id="age" placeholder="Age" required>
-            <input type="number" step="0.01" id="salary" placeholder="Salary" required>
-            <input type="text" id="designation" placeholder="Designation" required>
-            <button type="submit" class="btn-primary" id="submit-btn">Add Employee</button>
-            <button type="button" class="btn-cancel" id="cancel-btn" onclick="resetForm()">Cancel</button>
-        </form>
+    <div>
+        <a href="/docs" target="_blank" rel="noopener noreferrer">
+            <button type="button" class="secondary">API Docs</button>
+        </a>
+
+        <button type="button" class="primary" onclick="openAddModal()">
+            + Add Employee
+        </button>
     </div>
+</header>
 
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Age</th>
-                <th>Salary</th>
-                <th>Designation</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody id="employee-table"></tbody>
-    </table>
+<main>
 
-    <script>
-        async function loadEmployees() {
-            const res = await fetch("/employees");
-            const data = await res.json();
-            const tbody = document.getElementById("employee-table");
-            tbody.innerHTML = "";
+    <!-- STATISTICS -->
 
-            data.forEach(emp => {
-                tbody.innerHTML += `
+    <section class="stats">
+
+        <div class="card">
+            <div class="muted">Total Employees</div>
+            <div class="stat-value" id="stat-count">0</div>
+        </div>
+
+        <div class="card">
+            <div class="muted">Total Monthly Payroll</div>
+            <div class="stat-value" id="stat-payroll">₹0</div>
+        </div>
+
+        <div class="card">
+            <div class="muted">Average Age</div>
+            <div class="stat-value" id="stat-age">—</div>
+        </div>
+
+    </section>
+
+
+    <!-- EMPLOYEE DIRECTORY -->
+
+    <section class="card">
+
+        <div class="toolbar">
+
+            <div>
+                <h2>Employee Directory</h2>
+                <p class="muted">
+                    Search, add, update, or remove employee records.
+                </p>
+            </div>
+
+            <div>
+                <input
+                    type="search"
+                    id="search-input"
+                    class="search"
+                    placeholder="Search employees..."
+                    oninput="filterEmployees()"
+                    aria-label="Search employees"
+                >
+
+                <button type="button" class="secondary" onclick="loadEmployees()">
+                    Refresh
+                </button>
+            </div>
+
+        </div>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
                     <tr>
-                        <td>${emp.id}</td>
-                        <td>${emp.name}</td>
-                        <td>${emp.age}</td>
-                        <td>${Number(emp.salary).toLocaleString()}</td>
-                        <td>${emp.designation}</td>
-                        <td>
-                            <button class="btn-edit" onclick='editEmployee(${JSON.stringify(emp)})'>Edit</button>
-                            <button class="btn-delete" onclick="deleteEmployee(${emp.id})">Delete</button>
-                        </td>
+                        <th>Employee</th>
+                        <th>Designation</th>
+                        <th>Age</th>
+                        <th>Salary</th>
+                        <th>Actions</th>
                     </tr>
-                `;
-            });
+                </thead>
+
+                <tbody id="employee-tbody"></tbody>
+
+            </table>
+
+        </div>
+
+        <p id="empty-state" class="muted" style="display:none; padding:20px;">
+            No employees match your view.
+        </p>
+
+    </section>
+
+</main>
+
+
+<!-- ADD / EDIT MODAL -->
+
+<div class="modal-backdrop" id="emp-modal">
+
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+
+        <h3 id="modal-title">Add Employee</h3>
+
+        <form id="emp-form">
+
+            <input type="hidden" id="emp-id">
+
+            <label for="name">Full Name</label>
+            <input
+                type="text"
+                id="name"
+                required
+            >
+
+            <label for="age">Age</label>
+            <input
+                type="number"
+                id="age"
+                min="18"
+                max="100"
+                required
+            >
+
+            <label for="salary">Salary</label>
+            <input
+                type="number"
+                id="salary"
+                min="0"
+                step="0.01"
+                required
+            >
+
+            <label for="designation">Designation</label>
+            <input
+                type="text"
+                id="designation"
+                required
+            >
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="secondary"
+                    onclick="closeModal()"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="primary"
+                    id="save-btn"
+                >
+                    Save Employee
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- AI CHATBOT -->
+
+<button
+    type="button"
+    class="chat-fab"
+    onclick="toggleChat()"
+>
+    Ask AI Assistant
+</button>
+
+<div class="chat-window" id="chat-window">
+
+    <div class="chat-header">
+
+        <div>
+            <strong>Employee DB Assistant</strong>
+            <div style="font-size:11px;">
+                Answers questions from live TiDB data
+            </div>
+        </div>
+
+        <button
+            type="button"
+            onclick="toggleChat()"
+            aria-label="Close chat"
+        >
+            ×
+        </button>
+
+    </div>
+
+    <div class="chat-messages" id="chat-messages" aria-live="polite">
+
+        <div class="msg msg-bot">
+            Hello! Ask me anything about your employees.
+        </div>
+
+    </div>
+
+    <div class="chat-chips">
+
+        <button type="button" onclick="askSample('Highest salary?')">
+            Highest salary?
+        </button>
+
+        <button type="button" onclick="askSample('Payroll and average age?')">
+            Payroll & Avg Age
+        </button>
+
+        <button type="button" onclick="askSample('All roles')">
+            All roles
+        </button>
+
+    </div>
+
+    <form class="chat-input-bar" id="chat-form">
+
+        <input
+            type="text"
+            id="chat-input"
+            placeholder="Ask a question..."
+            required
+        >
+
+        <button type="submit" class="primary">
+            Send
+        </button>
+
+    </form>
+
+</div>
+
+
+<div class="toast" id="toast" role="status"></div>
+
+
+<script>
+
+let employees = [];
+let toastTimer;
+
+// SHOW MESSAGE
+
+function showToast(message) {
+
+    const toast = document.getElementById("toast");
+
+    toast.textContent = message;
+    toast.style.display = "block";
+
+    clearTimeout(toastTimer);
+
+    toastTimer = setTimeout(() => {
+        toast.style.display = "none";
+    }, 2800);
+
+}
+
+
+// UPDATE STATISTICS
+
+function updateStats(list) {
+
+    document.getElementById("stat-count").textContent =
+        list.length;
+
+    const total = list.reduce(
+        (sum, emp) => sum + Number(emp.salary),
+        0
+    );
+
+    document.getElementById("stat-payroll").textContent =
+        "₹" + total.toLocaleString("en-IN");
+
+    if (list.length > 0) {
+
+        const avg = list.reduce(
+            (sum, emp) => sum + Number(emp.age),
+            0
+        ) / list.length;
+
+        document.getElementById("stat-age").textContent =
+            avg.toFixed(1) + " yrs";
+
+    } else {
+
+        document.getElementById("stat-age").textContent = "—";
+
+    }
+
+}
+
+
+// DISPLAY EMPLOYEES
+
+function renderTable(list) {
+
+    const tbody = document.getElementById("employee-tbody");
+    const empty = document.getElementById("empty-state");
+
+    tbody.innerHTML = "";
+
+    if (list.length === 0) {
+
+        empty.style.display = "block";
+        return;
+
+    }
+
+    empty.style.display = "none";
+
+    list.forEach(emp => {
+
+        const tr = document.createElement("tr");
+
+        const nameCell = document.createElement("td");
+        const roleCell = document.createElement("td");
+        const ageCell = document.createElement("td");
+        const salaryCell = document.createElement("td");
+        const actionCell = document.createElement("td");
+
+        nameCell.textContent = `${emp.name} (#${emp.id})`;
+        roleCell.textContent = emp.designation;
+        ageCell.textContent = emp.age;
+
+        salaryCell.textContent =
+            "₹" + Number(emp.salary).toLocaleString("en-IN");
+
+        actionCell.className = "actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "secondary";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", () => openEditModal(emp.id));
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "danger";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.addEventListener("click", () => deleteEmployee(emp.id));
+
+        actionCell.append(editBtn, deleteBtn);
+
+        tr.append(
+            nameCell,
+            roleCell,
+            ageCell,
+            salaryCell,
+            actionCell
+        );
+
+        tbody.appendChild(tr);
+
+    });
+
+}
+
+
+// LOAD EMPLOYEES FROM FASTAPI
+
+async function loadEmployees() {
+
+    try {
+
+        const res = await fetch("/employees");
+
+        if (!res.ok) {
+            throw new Error("Failed to fetch employees");
         }
 
-        document.getElementById("employee-form").addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const id = document.getElementById("emp-id").value;
-            const payload = {
-                name: document.getElementById("name").value,
-                age: parseInt(document.getElementById("age").value),
-                salary: parseFloat(document.getElementById("salary").value),
-                designation: document.getElementById("designation").value
-            };
+        const data = await res.json();
+
+        if (!Array.isArray(data)) {
+            throw new Error("Expected employee list");
+        }
+
+        employees = data;
+
+        updateStats(employees);
+        filterEmployees();
+
+    } catch (error) {
+
+        showToast("Failed to load employees");
+
+        console.error(error);
+
+    }
+
+}
+
+
+// SEARCH EMPLOYEES
+
+function filterEmployees() {
+
+    const query = document
+        .getElementById("search-input")
+        .value
+        .toLowerCase();
+
+    const filtered = employees.filter(emp =>
+
+        String(emp.name).toLowerCase().includes(query) ||
+
+        String(emp.designation).toLowerCase().includes(query)
+
+    );
+
+    renderTable(filtered);
+
+}
+
+
+// OPEN ADD FORM
+
+function openAddModal() {
+
+    document.getElementById("emp-form").reset();
+
+    document.getElementById("emp-id").value = "";
+
+    document.getElementById("modal-title").textContent =
+        "Add New Employee";
+
+    document.getElementById("save-btn").textContent =
+        "Save Employee";
+
+    document.getElementById("emp-modal").classList.add("open");
+
+}
+
+
+// OPEN EDIT FORM
+
+function openEditModal(id) {
+
+    const emp = employees.find(
+        e => String(e.id) === String(id)
+    );
+
+    if (!emp) return;
+
+    document.getElementById("emp-id").value = emp.id;
+    document.getElementById("name").value = emp.name;
+    document.getElementById("age").value = emp.age;
+    document.getElementById("salary").value = emp.salary;
+    document.getElementById("designation").value = emp.designation;
+
+    document.getElementById("modal-title").textContent =
+        `Edit Employee #${emp.id}`;
+
+    document.getElementById("save-btn").textContent =
+        "Update Employee";
+
+    document.getElementById("emp-modal").classList.add("open");
+
+}
+
+
+// CLOSE MODAL
+
+function closeModal() {
+
+    document.getElementById("emp-modal").classList.remove("open");
+
+}
+
+
+// SAVE EMPLOYEE
+
+document.getElementById("emp-form").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        const id = document.getElementById("emp-id").value;
+
+        const payload = {
+
+            name: document.getElementById("name").value.trim(),
+
+            age: Number(document.getElementById("age").value),
+
+            salary: Number(document.getElementById("salary").value),
+
+            designation: document.getElementById("designation").value.trim()
+
+        };
+
+        if (
+            !payload.name ||
+            !payload.designation ||
+            !Number.isInteger(payload.age) ||
+            payload.age < 18 ||
+            payload.age > 100 ||
+            !Number.isFinite(payload.salary) ||
+            payload.salary < 0
+        ) {
+            showToast("Please enter valid employee details");
+            return;
+        }
+
+        try {
 
             const url = id ? `/employees/${id}` : "/employees";
+
             const method = id ? "PUT" : "POST";
 
-            await fetch(url, {
+            const res = await fetch(url, {
+
                 method: method,
-                headers: { "Content-Type": "application/json" },
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
                 body: JSON.stringify(payload)
+
             });
 
-            resetForm();
-            loadEmployees();
+            if (!res.ok) {
+                throw new Error("Save failed");
+            }
+
+            closeModal();
+
+            showToast(
+                id ? "Employee updated" : "Employee added"
+            );
+
+            await loadEmployees();
+
+        } catch (error) {
+
+            showToast("Error saving employee");
+
+            console.error(error);
+
+        }
+
+    }
+);
+
+
+// DELETE EMPLOYEE
+
+async function deleteEmployee(id) {
+
+    if (!confirm("Delete this employee record?")) {
+        return;
+    }
+
+    try {
+
+        const res = await fetch(`/employees/${id}`, {
+            method: "DELETE"
         });
 
-        function editEmployee(emp) {
-            document.getElementById("emp-id").value = emp.id;
-            document.getElementById("name").value = emp.name;
-            document.getElementById("age").value = emp.age;
-            document.getElementById("salary").value = emp.salary;
-            document.getElementById("designation").value = emp.designation;
-            document.getElementById("form-title").innerText = `Edit Employee #${emp.id}`;
-            document.getElementById("submit-btn").innerText = "Update Employee";
-            document.getElementById("cancel-btn").style.display = "inline-block";
+        if (!res.ok) {
+            throw new Error("Delete failed");
         }
 
-        function resetForm() {
-            document.getElementById("employee-form").reset();
-            document.getElementById("emp-id").value = "";
-            document.getElementById("form-title").innerText = "Add New Employee";
-            document.getElementById("submit-btn").innerText = "Add Employee";
-            document.getElementById("cancel-btn").style.display = "none";
+        showToast("Employee deleted");
+
+        await loadEmployees();
+
+    } catch (error) {
+
+        showToast("Error deleting employee");
+
+        console.error(error);
+
+    }
+
+}
+
+
+// TOGGLE CHAT
+
+function toggleChat() {
+
+    document
+        .getElementById("chat-window")
+        .classList
+        .toggle("open");
+
+}
+
+
+// DISPLAY CHAT MESSAGE
+
+function appendChatMessage(text, isUser) {
+
+    const box = document.getElementById("chat-messages");
+
+    const div = document.createElement("div");
+
+    div.className =
+        "msg " + (isUser ? "msg-user" : "msg-bot");
+
+    div.textContent = text;
+
+    box.appendChild(div);
+
+    box.scrollTop = box.scrollHeight;
+
+    return div;
+
+}
+
+
+// SAMPLE QUESTIONS
+
+function askSample(question) {
+
+    document.getElementById("chat-input").value = question;
+
+    document.getElementById("chat-form").requestSubmit();
+
+}
+
+
+// CHAT API
+
+document.getElementById("chat-form").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        const input = document.getElementById("chat-input");
+
+        const prompt = input.value.trim();
+
+        if (!prompt) return;
+
+        appendChatMessage(prompt, true);
+
+        input.value = "";
+
+        const thinking = appendChatMessage(
+            "Thinking...",
+            false
+        );
+
+        try {
+
+            const res = await fetch("/chat", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({ prompt })
+
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(
+                    typeof data.detail === "string"
+                        ? data.detail
+                        : JSON.stringify(data.detail || "Chat request failed")
+                );
+            }
+
+            thinking.textContent = data.reply ?? "No reply received.";
+
+        } catch (error) {
+
+            thinking.textContent =
+                "Unable to connect to AI assistant: " + error.message;
+
         }
 
-        async function deleteEmployee(id) {
-            if (!confirm("Delete this employee?")) return;
-            await fetch(`/employees/${id}`, { method: "DELETE" });
-            loadEmployees();
-        }
+    }
+);
 
-        loadEmployees();
-    </script>
+
+// INITIAL LOAD
+
+loadEmployees();
+
+</script>
+
 </body>
 </html>
