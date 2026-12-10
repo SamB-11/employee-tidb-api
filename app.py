@@ -1,4 +1,5 @@
 import os
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 import certifi
@@ -6,13 +7,14 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from openai import OpenAI
 import mysql.connector
 
-# 1. Load .env locally if present; Render uses its own Environment Variables
+# Load .env locally if present; Render uses its own Environment Variables
 env_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=env_path, override=True)
 
-# 2. Clean TIDB_HOST automatically so https:// or trailing slashes never break it
+# Clean TIDB_HOST automatically so https:// or trailing slashes never break it
 raw_host = os.getenv("TIDB_HOST", "").strip()
 clean_host = raw_host.replace("https://", "").replace("http://", "").rstrip("/")
 
@@ -25,6 +27,13 @@ db_config = {
     "ssl_verify_identity": True,
     "ssl_ca": certifi.where()
 }
+
+# Initialize OpenAI-compatible client for Capgemini Generative Engine
+ai_client = OpenAI(
+    api_key=os.getenv("GENAI_API_KEY", "").strip(),
+    base_url=os.getenv("GENAI_BASE_URL", "https://capgemini.com").strip()
+)
+GENAI_MODEL = os.getenv("GENAI_MODEL", "amazon.nova-lite-v1:0").strip()
 
 def get_db_connection():
     if not db_config["host"] or not db_config["user"] or not db_config["password"]:
@@ -51,7 +60,6 @@ def init_db():
     cursor.close()
     conn.close()
 
-# 3. Clean FastAPI startup lifecycle
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
@@ -59,19 +67,19 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Employee Management API", lifespan=lifespan)
 
-# Data structure for Swagger UI inputs
 class Employee(BaseModel):
     name: str
     age: int
     salary: float
     designation: str
 
-# Root health-check endpoint (useful for Render)
+class ChatRequest(BaseModel):
+    prompt: str
+
 @app.get("/", tags=["Frontend"])
 def serve_frontend():
     return FileResponse(Path(__file__).parent / "index.html")
 
-# 1. GET ALL EMPLOYEES
 @app.get("/employees", tags=["Employees"])
 def get_all_employees():
     try:
@@ -85,7 +93,6 @@ def get_all_employees():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# 2. GET ONE EMPLOYEE BY ID
 @app.get("/employees/{emp_id}", tags=["Employees"])
 def get_employee(emp_id: int):
     try:
@@ -103,7 +110,6 @@ def get_employee(emp_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# 3. ADD NEW EMPLOYEE
 @app.post("/employees", tags=["Employees"])
 def add_employee(emp: Employee):
     try:
@@ -119,7 +125,6 @@ def add_employee(emp: Employee):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# 4. UPDATE EXISTING EMPLOYEE
 @app.put("/employees/{emp_id}", tags=["Employees"])
 def update_employee(emp_id: int, emp: Employee):
     try:
@@ -143,7 +148,6 @@ def update_employee(emp_id: int, emp: Employee):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# 5. DELETE EMPLOYEE
 @app.delete("/employees/{emp_id}", tags=["Employees"])
 def delete_employee(emp_id: int):
     try:
@@ -159,5 +163,67 @@ def delete_employee(emp_id: int):
         return {"message": f"Employee {emp_id} deleted successfully"}
     except HTTPException:
         raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/chat", tags=["AI Assistant"])
+def chat_with_db(req: ChatRequest):
+    if not os.getenv("GENAI_API_KEY"):
+        raise HTTPException(status_code=500, detail="GENAI_API_KEY is not configured.")
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT id, name, age, salary, designation FROM employees")
+        employees = cursor.fetchall()
+        cursor.close()
+        conn.close()
+
+        # Convert Decimal salary to real float numbers (not text strings)
+        for emp in employees:
+            emp["salary"] = float(emp["salary"])
+
+        # Pre-calculate exact stats in Python so the AI never guesses math/sorting
+        if employees:
+            highest_paid = max(employees, key=lambda x: x["salary"])
+            lowest_paid = min(employees, key=lambda x: x["salary"])
+            total_payroll = sum(e["salary"] for e in employees)
+            avg_age = round(sum(e["age"] for e in employees) / len(employees), 1)
+            oldest = max(employees, key=lambda x: x["age"])
+            youngest = min(employees, key=lambda x: x["age"])
+
+            stats_summary = {
+                "total_employees": len(employees),
+                "total_payroll": total_payroll,
+                "average_age": avg_age,
+                "highest_paid_employee": highest_paid,
+                "lowest_paid_employee": lowest_paid,
+                "oldest_employee": oldest,
+                "youngest_employee": youngest
+            }
+        else:
+            stats_summary = {"total_employees": 0}
+
+        db_context = json.dumps({
+            "verified_statistics": stats_summary,
+            "all_employees": employees
+        })
+
+        system_prompt = (
+            "You are an accurate HR & Employee Database Assistant. "
+            "Answer the user's question using ONLY the verified statistics and live employee records below. "
+            "Trust 'verified_statistics' for any highest, lowest, total, or average questions. "
+            "Format currency in INR (₹) unless asked otherwise. Keep answers concise.\n\n"
+            f"Database Context:\n{db_context}"
+        )
+
+        response = ai_client.chat.completions.create(
+            model=GENAI_MODEL,
+            temperature=0,  # Makes responses deterministic and factual
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": req.prompt}
+            ]
+        )
+        return {"reply": response.choices[0].message.content}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
